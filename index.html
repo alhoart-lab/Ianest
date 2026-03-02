@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AnesIA — Assistente Anestesiológico</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,400&family=Source+Sans+3:wght@300;400;500;600&family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c1018;
+  --s1: #121a27;
+  --s2: #172032;
+  --border: #1e2d45;
+  --border2: #263754;
+  --blue: #4f8ef7;
+  --cyan: #22d3ee;
+  --amber: #f59e0b;
+  --red: #f87171;
+  --green: #34d399;
+  --text: #dde6f5;
+  --t2: #8ba3c7;
+  --t3: #3d5475;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Source Sans 3', sans-serif;
+  font-weight: 400;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+body::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 110% -10%, rgba(79,142,247,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at -10% 110%, rgba(34,211,238,0.04) 0%, transparent 60%);
+  pointer-events:none;
+  z-index:0;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(12,16,24,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand { display:flex; align-items:center; gap:14px; }
+.brand-mark {
+  width:36px; height:36px;
+  background: linear-gradient(135deg, var(--blue), var(--cyan));
+  border-radius:9px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:17px; flex-shrink:0;
+}
+.brand-name { font-family:'Playfair Display',serif; font-size:20px; font-weight:600; }
+.brand-name em { font-style:italic; background:linear-gradient(90deg,var(--blue),var(--cyan)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.brand-tag { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--t3); font-weight:600; }
+.api-btn {
+  display:flex; align-items:center; gap:8px;
+  padding:8px 16px;
+  background:var(--s1); border:1px solid var(--border2); border-radius:8px;
+  color:var(--t2); font-family:'Source Sans 3',sans-serif; font-size:13px; font-weight:500;
+  cursor:pointer; transition:all 0.2s;
+}
+.api-btn:hover { border-color:var(--blue); color:var(--text); }
+.dot { width:7px; height:7px; border-radius:50%; background:var(--red); transition:background 0.3s; }
+.dot.on { background:var(--green); animation:glow 2s ease-in-out infinite; }
+@keyframes glow { 0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,0)} 50%{box-shadow:0 0 0 4px rgba(52,211,153,0.2)} }
+.overlay {
+  position:fixed; inset:0;
+  background:rgba(0,0,0,0.75); backdrop-filter:blur(6px);
+  z-index:100; display:flex; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity 0.25s;
+}
+.overlay.show { opacity:1; pointer-events:all; }
+.modal {
+  background:var(--s1); border:1px solid var(--border2); border-radius:18px;
+  padding:36px; width:min(440px,90vw);
+  transform:translateY(16px) scale(0.98); transition:transform 0.25s;
+}
+.overlay.show .modal { transform:translateY(0) scale(1); }
+.modal h2 { font-family:'Playfair Display',serif; font-size:22px; margin-bottom:8px; }
+.modal p { font-size:13px; color:var(--t2); line-height:1.7; margin-bottom:20px; }
+.modal a { color:var(--blue); text-decoration:none; }
+.modal-row { display:flex; gap:10px; margin-top:20px; }
+.app {
+  position:relative; z-index:1;
+  display:grid; grid-template-columns:480px 1fr;
+  height:calc(100vh - 64px);
+}
+.sidebar { border-right:1px solid var(--border); overflow-y:auto; background:var(--s1); }
+.sidebar::-webkit-scrollbar { width:4px; }
+.sidebar::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px; }
+.sidebar-inner { padding:28px 24px; }
+.sec { margin-bottom:28px; }
+.sec-title {
+  font-size:9.5px; font-weight:600; letter-spacing:2.5px; text-transform:uppercase;
+  color:var(--blue); margin-bottom:14px; display:flex; align-items:center; gap:10px;
+}
+.sec-title::after { content:''; flex:1; height:1px; background:linear-gradient(90deg,var(--border2),transparent); }
+.grid { display:grid; gap:10px; }
+.g2 { grid-template-columns:1fr 1fr; }
+.g3 { grid-template-columns:1fr 1fr 1fr; }
+.g1 { grid-template-columns:1fr; }
+.span2 { grid-column:span 2; }
+.span3 { grid-column:span 3; }
+.field { display:flex; flex-direction:column; gap:5px; }
+label { font-size:11px; font-weight:500; color:var(--t2); }
+input, select, textarea {
+  background:var(--bg); border:1px solid var(--border); border-radius:7px;
+  padding:8px 11px; color:var(--text);
+  font-family:'Source Sans 3',sans-serif; font-size:13px;
+  transition:border-color 0.15s, box-shadow 0.15s; width:100%; appearance:none;
+}
+input:focus, select:focus, textarea:focus {
+  outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(79,142,247,0.12);
+}
+input::placeholder, textarea::placeholder { color:var(--t3); }
+select {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238ba3c7' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 10px center; padding-right:28px;
+}
+select option { background:var(--s1); }
+textarea { resize:vertical; min-height:68px; }
+input[readonly] { color:var(--t2); cursor:default; }
+.btn-primary {
+  width:100%; padding:13px 20px;
+  background:linear-gradient(135deg,var(--blue) 0%,#2563eb 100%);
+  border:none; border-radius:9px; color:#fff;
+  font-family:'Source Sans 3',sans-serif; font-size:14px; font-weight:600;
+  cursor:pointer; transition:all 0.2s; letter-spacing:0.2px;
+}
+.btn-primary:hover { transform:translateY(-1px); box-shadow:0 8px 28px rgba(79,142,247,0.35); }
+.btn-primary:active { transform:translateY(0); }
+.btn-primary:disabled { opacity:0.45; cursor:not-allowed; transform:none; box-shadow:none; }
+.btn-ghost {
+  padding:9px 16px; background:transparent;
+  border:1px solid var(--border2); border-radius:8px;
+  color:var(--t2); font-family:'Source Sans 3',sans-serif; font-size:12px; font-weight:500;
+  cursor:pointer; transition:all 0.2s; white-space:nowrap;
+}
+.btn-ghost:hover { border-color:var(--blue); color:var(--text); }
+.notice {
+  margin-top:16px; padding:12px 14px;
+  background:rgba(245,158,11,0.07); border:1px solid rgba(245,158,11,0.18); border-radius:8px;
+  font-size:11.5px; color:var(--amber); line-height:1.6;
+}
+.output {
+  overflow-y:auto; background:var(--bg); display:flex; flex-direction:column;
+}
+.output::-webkit-scrollbar { width:4px; }
+.output::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+.out-header {
+  position:sticky; top:0; background:rgba(12,16,24,0.95); backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border); padding:14px 28px;
+  display:flex; align-items:center; justify-content:space-between; z-index:10;
+}
+.out-title { font-family:'Playfair Display',serif; font-size:16px; display:flex; align-items:center; gap:10px; color:var(--t2); }
+.out-body { padding:32px 28px; flex:1; }
+.empty { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; gap:18px; color:var(--t3); text-align:center; padding:48px; }
+.empty-icon { width:72px; height:72px; border:1px solid var(--border); border-radius:18px; display:flex; align-items:center; justify-content:center; font-size:32px; }
+.empty strong { font-size:15px; color:var(--t2); font-weight:500; }
+.empty p { font-size:13px; max-width:220px; line-height:1.7; }
+.loading { display:flex; align-items:center; gap:14px; padding:28px; color:var(--t2); font-size:14px; }
+.spinner { width:20px; height:20px; border:2px solid var(--border2); border-top-color:var(--blue); border-radius:50%; animation:spin 0.65s linear infinite; flex-shrink:0; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.response { font-size:14px; line-height:1.8; color:var(--text); }
+.response h1 { font-family:'Playfair Display',serif; font-size:22px; font-weight:600; margin:32px 0 12px; padding-bottom:10px; border-bottom:1px solid var(--border); }
+.response h1:first-child { margin-top:0; }
+.response h2 { font-family:'Playfair Display',serif; font-size:17px; color:var(--cyan); margin:24px 0 8px; font-weight:600; }
+.response h3 { font-size:11px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:var(--amber); margin:18px 0 6px; }
+.response p { margin-bottom:10px; }
+.response ul, .response ol { padding-left:22px; margin-bottom:10px; }
+.response li { margin-bottom:4px; }
+.response strong { font-weight:600; color:var(--text); }
+.response em { color:var(--t2); font-style:italic; }
+.response table { width:100%; border-collapse:collapse; margin:16px 0; font-size:13px; }
+.response th { background:var(--s2); padding:9px 13px; text-align:left; font-size:10.5px; letter-spacing:0.8px; text-transform:uppercase; color:var(--t2); border:1px solid var(--border); font-weight:600; }
+.response td { padding:9px 13px; border:1px solid var(--border); vertical-align:top; }
+.response tr:nth-child(even) td { background:rgba(255,255,255,0.018); }
+.response code { font-family:'Source Code Pro',monospace; background:var(--s2); color:var(--cyan); padding:2px 7px; border-radius:5px; font-size:12.5px; }
+.response hr { border:none; border-top:1px solid var(--border); margin:24px 0; }
+.response blockquote { border-left:3px solid var(--amber); padding:12px 16px; background:rgba(245,158,11,0.06); border-radius:0 8px 8px 0; margin:14px 0; color:var(--amber); font-size:13px; line-height:1.7; }
+.cursor { display:inline-block; width:2px; height:15px; background:var(--blue); margin-left:2px; vertical-align:middle; animation:blink 1s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+.error-box { background:rgba(248,113,113,0.07); border:1px solid rgba(248,113,113,0.2); border-radius:10px; padding:18px 20px; color:var(--red); font-size:13.5px; line-height:1.7; }
+.error-box a { color:var(--blue); }
+.copy-btn { display:flex; align-items:center; gap:6px; padding:7px 13px; background:transparent; border:1px solid var(--border2); border-radius:7px; color:var(--t2); font-size:12px; font-weight:500; cursor:pointer; transition:all 0.2s; font-family:'Source Sans 3',sans-serif; }
+.copy-btn:hover { border-color:var(--blue); color:var(--text); }
+@media (max-width:800px) {
+  .app { grid-template-columns:1fr; height:auto; }
+  .sidebar { border-right:none; border-bottom:1px solid var(--border); }
+  .output { min-height:60vh; }
+  header { padding:0 16px; }
+  .sidebar-inner { padding:20px 16px; }
+  .out-body { padding:20px 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2>🔑 API Key</h2>
+    <p>Insira sua chave da Anthropic para ativar o assistente. A chave é salva apenas no seu navegador e nunca compartilhada.</p>
+    <div class="field">
+      <label>Anthropic API Key</label>
+      <input type="password" id="keyInput" placeholder="sk-ant-api03-...">
+    </div>
+    <p style="margin-top:10px;font-size:11.5px;">Obtenha sua chave em <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a></p>
+    <div class="modal-row">
+      <button class="btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn-primary" style="flex:1" onclick="saveKey()">Salvar chave</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark">🫁</div>
+    <div>
+      <div class="brand-name">Anes<em>IA</em></div>
+      <div class="brand-tag">Assistente Anestesiológico</div>
+    </div>
+  </div>
+  <button class="api-btn" onclick="openModal()">
+    <span class="dot" id="dot"></span>
+    <span id="keyLabel">Configurar API</span>
+  </button>
+</header>
+
+<div class="app">
+  <div class="sidebar">
+    <div class="sidebar-inner">
+
+      <div class="sec">
+        <div class="sec-title">Identificação</div>
+        <div class="grid g3">
+          <div class="field"><label>Idade (anos)</label><input type="number" id="idade" placeholder="65"></div>
+          <div class="field"><label>Sexo</label><select id="sexo"><option value="">—</option><option>Masculino</option><option>Feminino</option></select></div>
+          <div class="field"><label>Caráter</label><select id="carater"><option value="">—</option><option>Eletivo</option><option>Urgência</option><option>Emergência</option></select></div>
+          <div class="field"><label>Peso (kg)</label><input type="number" id="peso" placeholder="70"></div>
+          <div class="field"><label>Altura (cm)</label><input type="number" id="altura" placeholder="170"></div>
+          <div class="field"><label>IMC</label><input type="text" id="imc" placeholder="Auto" readonly></div>
+          <div class="field span3"><label>Procedimento Cirúrgico</label><input type="text" id="procedimento" placeholder="Ex: Colecistectomia laparoscópica"></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Histórico Clínico</div>
+        <div class="grid g1">
+          <div class="field"><label>Comorbidades</label><textarea id="comorbidades" placeholder="Ex: HAS, DM2, ICC (NYHA II), DPOC moderado..."></textarea></div>
+          <div class="field"><label>Medicações em uso</label><textarea id="medicacoes" placeholder="Ex: Metformina 850mg 2x/dia, Enalapril 10mg, AAS 100mg..."></textarea></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Exames Laboratoriais</div>
+        <div class="grid g3">
+          <div class="field"><label>Hb (g/dL)</label><input type="text" id="hb" placeholder="12.5"></div>
+          <div class="field"><label>Ht (%)</label><input type="text" id="ht" placeholder="38"></div>
+          <div class="field"><label>Plaquetas (mil/µL)</label><input type="text" id="plaquetas" placeholder="220"></div>
+          <div class="field"><label>INR</label><input type="text" id="inr" placeholder="1.1"></div>
+          <div class="field"><label>TTPA (ratio)</label><input type="text" id="ttpa" placeholder="1.0"></div>
+          <div class="field"><label>Creatinina (mg/dL)</label><input type="text" id="creatinina" placeholder="1.0"></div>
+          <div class="field"><label>Ureia (mg/dL)</label><input type="text" id="ureia" placeholder="35"></div>
+          <div class="field"><label>Sódio (mEq/L)</label><input type="text" id="sodio" placeholder="138"></div>
+          <div class="field"><label>Potássio (mEq/L)</label><input type="text" id="potassio" placeholder="4.0"></div>
+          <div class="field"><label>TGO (U/L)</label><input type="text" id="tgo" placeholder="28"></div>
+          <div class="field"><label>TGP (U/L)</label><input type="text" id="tgp" placeholder="32"></div>
+          <div class="field"><label>Albumina (g/dL)</label><input type="text" id="albumina" placeholder="3.8"></div>
+          <div class="field"><label>Glicemia (mg/dL)</label><input type="text" id="glicemia" placeholder="105"></div>
+          <div class="field"><label>HbA1c (%)</label><input type="text" id="hba1c" placeholder="6.2"></div>
+          <div class="field"><label>ECG</label><input type="text" id="ecg" placeholder="Ritmo sinusal"></div>
+          <div class="field span3"><label>Outros exames</label><input type="text" id="outros" placeholder="Espirometria, Ecocardiograma, etc."></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Via Aérea</div>
+        <div class="grid g3">
+          <div class="field"><label>Mallampati</label><select id="mallampati"><option value="">—</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></div>
+          <div class="field"><label>Abertura bucal (cm)</label><input type="text" id="bucal" placeholder="4.5"></div>
+          <div class="field"><label>DTM (cm)</label><input type="text" id="dtm" placeholder="6.5"></div>
+          <div class="field"><label>Extensão cervical</label><select id="cervical"><option value="">—</option><option>Normal</option><option>Limitada</option><option>Ausente</option></select></div>
+          <div class="field span2"><label>Observações VA</label><input type="text" id="obsva" placeholder="Pescoço curto, barba, cicatriz..."></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Dúvida Específica</div>
+        <div class="grid g1">
+          <div class="field"><label>Pergunta ou foco (opcional)</label><textarea id="duvida" placeholder="Ex: Quando suspender o anticoagulante? Melhor técnica para este caso?" style="min-height:56px"></textarea></div>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="analyzeBtn" onclick="analyze()">🔬 &nbsp;Gerar Análise Anestesiológica</button>
+      <div class="notice">⚠️ Auxílio à decisão clínica. Responsabilidade exclusiva do médico anestesista.</div>
+
+    </div>
+  </div>
+
+  <div class="output" id="outputPanel">
+    <div class="out-header">
+      <div class="out-title">🧠 Análise</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn-ghost" onclick="clearForm()">Limpar formulário</button>
+        <button class="copy-btn" id="copyBtn" onclick="copyText()" style="display:none">📋 Copiar</button>
+      </div>
+    </div>
+    <div class="out-body">
+      <div class="empty" id="emptyState">
+        <div class="empty-icon">🫀</div>
+        <strong>Aguardando dados do paciente</strong>
+        <p>Preencha o formulário ao lado e clique em "Gerar Análise".</p>
+      </div>
+      <div class="loading" id="loadingState" style="display:none">
+        <div class="spinner"></div>
+        <span>Analisando dados clínicos...</span>
+      </div>
+      <div class="response" id="responseContent" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+var apiKey = localStorage.getItem('anesia_key') || '';
+var lastText = '';
+updateKeyUI();
+
+function updateKeyUI() {
+  document.getElementById('dot').className = 'dot' + (apiKey ? ' on' : '');
+  document.getElementById('keyLabel').textContent = apiKey ? 'API ativa' : 'Configurar API';
+}
+function openModal() {
+  document.getElementById('keyInput').value = apiKey;
+  document.getElementById('overlay').classList.add('show');
+}
+function closeModal() { document.getElementById('overlay').classList.remove('show'); }
+function saveKey() {
+  var v = document.getElementById('keyInput').value.trim();
+  if (!v) { alert('Cole sua API key antes de salvar.'); return; }
+  apiKey = v;
+  localStorage.setItem('anesia_key', v);
+  updateKeyUI();
+  closeModal();
+}
+document.getElementById('overlay').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+if (!apiKey) setTimeout(openModal, 500);
+
+document.getElementById('peso').addEventListener('input', calcIMC);
+document.getElementById('altura').addEventListener('input', calcIMC);
+function calcIMC() {
+  var p = parseFloat(document.getElementById('peso').value);
+  var h = parseFloat(document.getElementById('altura').value) / 100;
+  document.getElementById('imc').value = (p && h) ? (p / h / h).toFixed(1) : '';
+}
+function clearForm() {
+  document.querySelectorAll('input:not([readonly]), select, textarea').forEach(function(el) { el.value = ''; });
+  document.getElementById('imc').value = '';
+}
+
+var SYSTEM = "Você é um assistente especializado em anestesiologia clínica, com profundo conhecimento em farmacologia anestésica, fisiologia perioperatória e medicina baseada em evidências. Seu papel é auxiliar anestesistas na tomada de decisão clínica.\n\nProduza análise estruturada cobrindo OBRIGATORIAMENTE:\n\n## 1. CLASSIFICAÇÃO ASA E RESUMO DE RISCO\nClassifique ASA I–VI com justificativa. Principais fatores de risco. Flags de atenção imediata.\n\n## 2. ESCORES DE RISCO\nCardiovascular: RCRI ponto a ponto, NYHA/CCS se aplicável.\nPulmonar: ARISCAT, STOP-BANG.\nRenal: TFG CKD-EPI, estadiamento KDIGO, AKI Risk Score.\nHepático: Child-Pugh/MELD se hepatopatia.\nNVPO: Apfel Score com probabilidade estimada.\nTEV: Caprini Score, CHA₂DS₂-VASc se FA.\nPopulações especiais: CFS se ≥65 anos, NRS-2002 se albumina baixa.\n\n## 3. RISCO CARDIOVASCULAR PERIOPERATÓRIO\nMETs. Necessidade de investigação cardiológica (ACC/AHA). ECG. Anticoagulantes/antiplaquetários.\n\n## 4. RISCO PULMONAR PERIOPERATÓRIO\nComplicações pulmonares. Via aérea difícil. Ventilação protetora.\n\n## 5. FUNÇÃO RENAL — IMPACTO ANESTÉSICO\nTFG e estadiamento. Drogas com ajuste/contraindicadas. Nefrotóxicos. Volemia.\n\n## 6. FUNÇÃO HEPÁTICA — IMPACTO ANESTÉSICO\nChild-Pugh/MELD. Coagulopatia. Drogas com metabolismo afetado.\n\n## 7. INTERAÇÕES MEDICAMENTOSAS\nPara cada medicação: interação com anestésicos, manter/suspender, potenciação/antagonismo. Use ⚠️ para críticas.\n\n## 8. TÉCNICA ANESTÉSICA RECOMENDADA\nAG balanceada, TIVA, regional, combinada ou sedação — justifique.\n\n## 9. DROGAS E DOSES\nTabela: Droga | Indicação | Dose Padrão | Dose Calculada | Ajuste\nSeções: Pré-medicação, Indução, Manutenção, Reversão BNM, Profilaxia NVPO, Analgesia intraop.\n\n## 10. CUIDADOS INTRAOPERATÓRIOS\nMonitorização. Metas hemodinâmicas. Estratégia ventilatória. Glicemia. Antibiótico profilático.\n\n## 11. ANALGESIA PÓS-OPERATÓRIA\nMultimodal escalonada: degraus 1-3 + adjuvantes. Profilaxia NVPO pelo Apfel.\n\n## 12. ALERTAS FINAIS\n⚠️ Alertas de segurança | 📋 Pendências pré-op | 🔄 Condutas com equipe cirúrgica\n\nUse tabelas para drogas/escores. ⚠️ alertas críticos, ✅ normais, ❌ contraindicações. Calcule escores passo a passo.\n\nTermine SEMPRE com:\n> ⚠️ **AVISO:** Esta análise é um auxílio à tomada de decisão clínica. Todas as decisões são de responsabilidade exclusiva do médico anestesista. Dados incompletos limitam a precisão da análise.";
+
+function g(id) { return document.getElementById(id).value.trim() || 'Não informado'; }
+
+function buildPrompt() {
+  return "## DADOS DO PACIENTE\n\n**Identificação:**\n- Idade: " + g('idade') + " anos | Sexo: " + g('sexo') + " | Caráter: " + g('carater') + "\n- Peso: " + g('peso') + " kg | Altura: " + g('altura') + " cm | IMC: " + g('imc') + "\n- Procedimento: " + g('procedimento') + "\n\n**Comorbidades:**\n" + g('comorbidades') + "\n\n**Medicações em uso:**\n" + g('medicacoes') + "\n\n**Exames laboratoriais:**\n- Hb: " + g('hb') + " g/dL | Ht: " + g('ht') + "% | Plaquetas: " + g('plaquetas') + " mil/µL\n- INR: " + g('inr') + " | TTPA: " + g('ttpa') + "\n- Creatinina: " + g('creatinina') + " mg/dL | Ureia: " + g('ureia') + " mg/dL\n- Sódio: " + g('sodio') + " mEq/L | Potássio: " + g('potassio') + " mEq/L\n- TGO: " + g('tgo') + " U/L | TGP: " + g('tgp') + " U/L | Albumina: " + g('albumina') + " g/dL\n- Glicemia: " + g('glicemia') + " mg/dL | HbA1c: " + g('hba1c') + "%\n- ECG: " + g('ecg') + "\n- Outros: " + g('outros') + "\n\n**Via aérea:**\n- Mallampati: " + g('mallampati') + " | Abertura bucal: " + g('bucal') + " cm | DTM: " + g('dtm') + " cm\n- Extensão cervical: " + g('cervical') + "\n- Observações: " + g('obsva') + "\n\n**Dúvida específica:**\n" + g('duvida');
+}
+
+function renderMD(t) {
+  t = t.replace(/(\|.+\|\n)+/g, function(match) {
+    var rows = match.trim().split('\n');
+    var html = '<table>';
+    rows.forEach(function(row, i) {
+      if (/^\|[-\s|]+\|$/.test(row)) return;
+      var cells = row.split('|').filter(function(_, j, a) { return j > 0 && j < a.length - 1; });
+      var tag = i === 0 ? 'th' : 'td';
+      html += '<tr>' + cells.map(function(c) { return '<' + tag + '>' + c.trim() + '</' + tag + '>'; }).join('') + '</tr>';
+    });
+    return html + '</table>';
+  });
+  return t
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/^---+$/gm, '<hr>')
+    .replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
+    .replace(/^\s*[-*] (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>[\s\S]*?<\/li>)(\s*(?!<li>))/g, '<ul>$1</ul>$2')
+    .replace(/\n\n+/g, '</p><p>');
+}
+
+async function analyze() {
+  if (!apiKey) { openModal(); return; }
+  var btn = document.getElementById('analyzeBtn');
+  var empty = document.getElementById('emptyState');
+  var loading = document.getElementById('loadingState');
+  var content = document.getElementById('responseContent');
+  var copyBtn = document.getElementById('copyBtn');
+  empty.style.display = 'none';
+  loading.style.display = 'flex';
+  content.style.display = 'none';
+  copyBtn.style.display = 'none';
+  btn.disabled = true;
+  lastText = '';
+  try {
+    var res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 8000,
+        stream: true,
+        system: SYSTEM,
+        messages: [{ role: 'user', content: buildPrompt() }]
+      })
+    });
+    if (!res.ok) {
+      var e = await res.json().catch(function() { return {}; });
+      throw new Error(e.error && e.error.message ? e.error.message : 'Erro HTTP ' + res.status);
+    }
+    loading.style.display = 'none';
+    content.style.display = 'block';
+    content.innerHTML = '';
+    var reader = res.body.getReader();
+    var dec = new TextDecoder();
+    while (true) {
+      var result = await reader.read();
+      if (result.done) break;
+      var lines = dec.decode(result.value).split('\n');
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        if (!line.startsWith('data: ')) continue;
+        var raw = line.slice(6);
+        if (raw === '[DONE]') continue;
+        try {
+          var obj = JSON.parse(raw);
+          if (obj.type === 'content_block_delta' && obj.delta && obj.delta.text) {
+            lastText += obj.delta.text;
+            content.innerHTML = renderMD(lastText) + '<span class="cursor"></span>';
+            document.getElementById('outputPanel').scrollTop = 99999;
+          }
+        } catch(err) {}
+      }
+    }
+    content.innerHTML = renderMD(lastText);
+    copyBtn.style.display = 'flex';
+  } catch(err) {
+    loading.style.display = 'none';
+    content.style.display = 'block';
+    content.innerHTML = '<div class="error-box"><strong>⚠️ Erro ao conectar com a API</strong><br><br>' + err.message + '<br><br><small>Verifique sua API key em <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a></small></div>';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function copyText() {
+  if (!lastText) return;
+  await navigator.clipboard.writeText(lastText);
+  var btn = document.getElementById('copyBtn');
+  btn.textContent = '✅ Copiado!';
+  setTimeout(function() { btn.innerHTML = '📋 Copiar'; }, 2000);
+}
+</script>
+</body>
+</html>
